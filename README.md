@@ -31,7 +31,8 @@ the full illustrated-text instructions and marking guide.
    cumulative rankings, rematch, and a return to the home page.
 
 Robots stun you and drop a parcel on contact. Dash into your rival to make them
-drop one. Green speed power-ups last five seconds and respawn after twelve.
+drop one. New and dropped parcels appear faded briefly before they can be collected.
+Green speed power-ups last five seconds and respawn after twelve.
 Touch/mouse direction buttons are also available on small screens.
 
 ## Cheat mode

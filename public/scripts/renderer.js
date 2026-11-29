@@ -148,6 +148,7 @@ const CampusRenderer = (function() {
                 entity.moving = moving;
             }
             entity.sprite.setXY(x, y).update(time).draw();
+            return entity.sprite.isReady();
         }
 
         position(key, entity, factor) {
@@ -200,8 +201,11 @@ const CampusRenderer = (function() {
                 this.sprite(`b${boost.id}`, 'boost', boost.x, boost.y, .59, time);
             }
             for (const parcel of state.parcels) {
-                if (now < parcel.availableAt) continue;
-                this.sprite(`c${parcel.id}`, 'parcel', parcel.x, parcel.y - 3, .54, time + parcel.id * 97);
+                ctx.save();
+                if (now < parcel.availableAt) ctx.globalAlpha = .6;
+                if (!this.sprite(`c${parcel.id}`, 'parcel', parcel.x, parcel.y - 3, .54, time + parcel.id * 97))
+                    rounded(ctx, parcel.x - 10, parcel.y - 13, 20, 20, 3, '#d7a557', '#ba8b41');
+                ctx.restore();
             }
             const entities = [...state.robots.map(p => ({ ...p, type: 'robot' })), ...state.players.map(p => ({ ...p, type: 'player' }))].sort((a, b) => a.y - b.y);
             for (const entity of entities) {

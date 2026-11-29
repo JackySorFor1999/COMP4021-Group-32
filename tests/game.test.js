@@ -61,6 +61,58 @@ test('a contested parcel is awarded once, and bag capacity is enforced', () => {
     assert.equal(g.parcels.length, 1);
 });
 
+test('parcels do not respawn under a player after collection', () => {
+    const g = game(), now = active(g), p = g.players[0], point = MAP.pickups[0];
+    p.x = point.x; p.y = point.y;
+    g.robots = [];
+    g.step(.025, now);
+    for (const elapsed of [25, 800, 1600]) g.step(.025, now + elapsed);
+    assert.equal(p.carrying, 1);
+    assert.equal(p.collected, 1);
+    assert.equal(g.parcels.some(parcel => parcel.x === point.x && parcel.y === point.y), false);
+
+    p.x = point.x - 30;
+    g.step(.025, now + 2400);
+    assert.equal(g.parcels.some(parcel => parcel.x === point.x && parcel.y === point.y), true);
+    p.x = point.x;
+    g.step(.025, now + 2425);
+    assert.equal(p.carrying, 1);
+    assert.equal(p.collected, 1);
+    g.step(.025, now + 2950);
+    assert.equal(p.carrying, 2);
+    assert.equal(p.collected, 2);
+});
+
+test('parcel respawns avoid both players but use other free pickup locations', () => {
+    const g = game(), now = active(g), [blue, coral] = g.players;
+    const [available, occupied] = MAP.pickups;
+    coral.x = occupied.x + 29; coral.y = occupied.y;
+    blue.x = 180; blue.y = 360;
+    g.robots = [];
+    g.parcels = g.parcels.filter(parcel =>
+        !(parcel.x === available.x && parcel.y === available.y) &&
+        !(parcel.x === occupied.x && parcel.y === occupied.y));
+    g.step(.025, now);
+    assert.equal(g.parcels.some(parcel => parcel.x === available.x && parcel.y === available.y), true);
+    assert.equal(g.parcels.some(parcel => parcel.x === occupied.x && parcel.y === occupied.y), false);
+    assert.equal(coral.collected, 0);
+});
+
+test('dropped parcels cannot be collected before their grace period ends', () => {
+    const g = game(), now = active(g), [blue, coral] = g.players;
+    blue.x = 400; blue.y = 360; blue.carrying = 1;
+    g.parcels = []; g.robots = []; g.nextParcel = Infinity;
+    g.drop(blue, now);
+    const parcel = g.parcels[0];
+    coral.x = parcel.x; coral.y = parcel.y;
+    g.step(.025, parcel.availableAt - 1);
+    assert.equal(coral.collected, 0);
+    assert.equal(g.parcels.length, 1);
+    g.step(.025, parcel.availableAt);
+    assert.equal(coral.collected, 1);
+    assert.equal(g.parcels.length, 0);
+});
+
 test('only a player’s own desk deposits their bag and awards points', () => {
     const g = game(), now = active(g), p = g.players[0];
     p.x = MAP.desks[1].x; p.y = 360; p.carrying = 3;

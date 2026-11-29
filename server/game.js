@@ -24,6 +24,8 @@ const MAP = Object.freeze({
 });
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const PARCEL_PICKUP_RADIUS = 30;
+const PARCEL_SPAWN_GRACE = 550;
 
 function blocked(x, y, radius = 17) {
     if (x < 28 || x > MAP.width - 28 || y < 34 || y > MAP.height - 28) return true;
@@ -96,7 +98,7 @@ class Game {
         // A grace interval prevents a stunned player immediately collecting it again.
         const directions = [[0, 36], [36, 0], [0, -36], [-36, 0]];
         const offset = directions.find(([dx, dy]) => !blocked(player.x + dx, player.y + dy, 10)) || [0, 0];
-        this.parcels.push(this.parcel(player.x + offset[0], player.y + offset[1], now + 550));
+        this.parcels.push(this.parcel(player.x + offset[0], player.y + offset[1], now + PARCEL_SPAWN_GRACE));
     }
 
     move(player, dx, dy) {
@@ -164,7 +166,7 @@ class Game {
             if (now >= player.stunUntil) {
                 for (let i = this.parcels.length - 1; i >= 0; i--) {
                     const parcel = this.parcels[i];
-                    if (player.carrying < RULES.capacity && now >= parcel.availableAt && distance(player, parcel) < 30) {
+                    if (player.carrying < RULES.capacity && now >= parcel.availableAt && distance(player, parcel) < PARCEL_PICKUP_RADIUS) {
                         player.carrying++;
                         player.collected++;
                         this.parcels.splice(i, 1);
@@ -202,10 +204,12 @@ class Game {
         if (winners.length) this.finish(winners.length === 2 ? null : winners[0].username, 'delivery', now);
 
         if (now >= this.nextParcel && this.parcels.length < 10) {
-            const free = MAP.pickups.filter(p => this.parcels.every(other => distance(p, other) > 25));
+            const free = MAP.pickups.filter(p =>
+                this.parcels.every(other => distance(p, other) > 25) &&
+                this.players.every(player => distance(p, player) >= PARCEL_PICKUP_RADIUS));
             if (free.length) {
                 const point = free[Math.floor(Math.random() * free.length)];
-                this.parcels.push(this.parcel(point.x, point.y, now));
+                this.parcels.push(this.parcel(point.x, point.y, now + PARCEL_SPAWN_GRACE));
             }
             this.nextParcel = now + 800;
         }
